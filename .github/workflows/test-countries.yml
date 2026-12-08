@@ -14,7 +14,7 @@ env:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER_POOL || 'ubuntu-latest' }}
 
     strategy:
       matrix:
@@ -65,8 +65,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      - name: PHP 8.3 del runner propio
+        if: runner.environment == 'self-hosted'
+        run: |
+          test -x "/opt/php/8.3/bin/php" || { echo "::error::El runner no tiene PHP 8.3 en /opt/php/8.3/bin"; exit 1; }
+          echo "/opt/php/8.3/bin" >> "$GITHUB_PATH"
       - name: Setup PHP 8.3
         uses: shivammathur/setup-php@v2
+        if: runner.environment == 'github-hosted'
         with:
           php-version: '8.3'
           extensions: bcmath, curl, gd, iconv, mysqli, pdo_mysql, pdo_pgsql, pgsql, soap, zip, fileinfo, openssl, simplexml, mbstring, intl

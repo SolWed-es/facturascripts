@@ -15,13 +15,19 @@ permissions:
 
 jobs:
   roles:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER_POOL || 'ubuntu-latest' }}
     strategy:
       matrix:
         php: ['8.0', '8.3', '8.5']
     steps:
       - uses: actions/checkout@v5
+      - name: PHP ${{ matrix.php }} del runner propio
+        if: runner.environment == 'self-hosted'
+        run: |
+          test -x "/opt/php/${{ matrix.php }}/bin/php" || { echo "::error::El runner no tiene PHP ${{ matrix.php }} en /opt/php/${{ matrix.php }}/bin"; exit 1; }
+          echo "/opt/php/${{ matrix.php }}/bin" >> "$GITHUB_PATH"
       - uses: shivammathur/setup-php@v2
+        if: runner.environment == 'github-hosted'
         with:
           php-version: '${{ matrix.php }}'
           coverage: none
