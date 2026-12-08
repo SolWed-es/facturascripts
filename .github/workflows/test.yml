@@ -14,7 +14,7 @@ env:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER_POOL || 'ubuntu-latest' }}
 
     strategy:
       matrix:
@@ -79,8 +79,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      - name: PHP ${{ matrix.php-version }} del runner propio
+        if: runner.environment == 'self-hosted'
+        run: |
+          test -x "/opt/php/${{ matrix.php-version }}/bin/php" || { echo "::error::El runner no tiene PHP ${{ matrix.php-version }} en /opt/php/${{ matrix.php-version }}/bin"; exit 1; }
+          echo "/opt/php/${{ matrix.php-version }}/bin" >> "$GITHUB_PATH"
       - name: Setup PHP ${{ matrix.php-version }}
         uses: shivammathur/setup-php@v2
+        if: runner.environment == 'github-hosted'
         with:
           php-version: ${{ matrix.php-version }}
           extensions: bcmath, curl, gd, iconv, mysqli, pdo_mysql, pdo_pgsql, pgsql, soap, zip, fileinfo, openssl, simplexml, mbstring, intl
@@ -180,15 +186,21 @@ jobs:
           fail_ci_if_error: false
 
   security-audit:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER_POOL || 'ubuntu-latest' }}
     name: Security Audit
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      - name: PHP 8.3 del runner propio
+        if: runner.environment == 'self-hosted'
+        run: |
+          test -x "/opt/php/8.3/bin/php" || { echo "::error::El runner no tiene PHP 8.3 en /opt/php/8.3/bin"; exit 1; }
+          echo "/opt/php/8.3/bin" >> "$GITHUB_PATH"
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
+        if: runner.environment == 'github-hosted'
         with:
           php-version: '8.3'
           tools: composer:v2
@@ -200,15 +212,21 @@ jobs:
         run: composer audit
 
   code-quality:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER_POOL || 'ubuntu-latest' }}
     name: Code Quality
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      - name: PHP 8.3 del runner propio
+        if: runner.environment == 'self-hosted'
+        run: |
+          test -x "/opt/php/8.3/bin/php" || { echo "::error::El runner no tiene PHP 8.3 en /opt/php/8.3/bin"; exit 1; }
+          echo "/opt/php/8.3/bin" >> "$GITHUB_PATH"
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
+        if: runner.environment == 'github-hosted'
         with:
           php-version: '8.3'
           tools: composer:v2, phpcs, phpstan
